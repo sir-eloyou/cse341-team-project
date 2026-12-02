@@ -30,6 +30,24 @@ const getAllTrips = async (req, res) => {
             query.bestSeason = req.query.season;
         }
 
+        if (req.query.q !== undefined) {
+            if (typeof req.query.q !== 'string') {
+                return res.status(400).json({
+                errors: [{ field: 'q', message: 'Search text must be a single string.' }]
+                });
+            }
+
+            const searchText = req.query.q.trim();
+
+            if (!searchText || searchText.length > 100) {
+                return res.status(400).json({
+                errors: [{ field: 'q', message: 'Search text must be between 1 and 100 characters.' }]
+                });
+            }
+
+            query.$text = { $search: searchText };
+            }
+
         const page = parsePositiveInteger(req.query.page, 1);
         const requestedLimit = parsePositiveInteger(req.query.limit, 2);
 
@@ -59,12 +77,6 @@ const getAllTrips = async (req, res) => {
         });
        
 
-        if (trips.length === 0) {
-
-            return res.status(200).json({
-                message: "No trips found"
-            })
-        }
 
         return res.status(200).json({
             data: trips,
