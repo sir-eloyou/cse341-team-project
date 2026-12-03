@@ -1,20 +1,93 @@
 import { getAllTrips as findAllTrips, getTripById as findTripById} from "../models/trips.js";
 import { getDb } from '../db/connect.js';
+
+
+const allowedSortFields = ['name', 'region', 'duration', 'distance', 'bestSeason', 'createdAt'];
+
+const parsePositiveInteger = (value, defaultValue) => {
+  if (value === undefined) {
+    return defaultValue;
+  }
+
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    return null;
+  }
+
+  return parsed;
+};
+
 const getAllTrips = async (req, res) => {
 
     try {
 
-        const trips = await findAllTrips()
-
-        if (trips.length === 0) {
-
-            return res.status(200).json({
-                message: "No trips found"
-            })
+        const query = {}
+        if (req.query.region) {
+            query.region = req.query.region;
         }
 
+        if (req.query.season) {
+            query.bestSeason = req.query.season;
+        }
+
+        if (req.query.q !== undefined) {
+            if (typeof req.query.q !== 'string') {
+                return res.status(400).json({
+                errors: [{ field: 'q', message: 'Search text must be a single string.' }]
+                });
+            }
+
+            const searchText = req.query.q.trim();
+
+            if (!searchText || searchText.length > 100) {
+                return res.status(400).json({
+                errors: [{ field: 'q', message: 'Search text must be between 1 and 100 characters.' }]
+                });
+            }
+
+            query.$text = { $search: searchText };
+            }
+
+        const page = parsePositiveInteger(req.query.page, 1);
+        const requestedLimit = parsePositiveInteger(req.query.limit, 2);
+
+        if (!page || !requestedLimit || requestedLimit > 50) {
+            return res.status(400).json({
+                errors: [{ field: 'pagination', message: 'page and limit must be valid positive numbers. Maximum limit is 50.' }]
+         });
+        }
+
+        const limit = requestedLimit;
+
+        if (req.query.sort && !allowedSortFields.includes(req.query.sort)) {
+        return res.status(400).json({
+            errors: [{ field: 'sort', message: 'sort is not supported.' }]
+        });
+        }
+
+        const sort = req.query.sort || 'name';
+        const order = req.query.order === 'desc' ? -1 : 1;
+
+        const { trips , totalTrips } = await findAllTrips({
+            filter: query,
+            page,
+            limit,
+            sort,
+            order
+        });
+       
+
+
         return res.status(200).json({
-            trips: trips
+            data: trips,
+            pagination: {
+                page,
+                limit,
+                totalTrips,
+                totalPages: Math.ceil(totalTrips / limit),
+                hasNextPage: page * limit < totalTrips,
+                hasPreviousPage: page > 1 
+            }
         })
 
     } catch(error) {
@@ -71,6 +144,7 @@ const listPageHandler = async (req, res) => {
         title: 'Scenic Train Trips',
         regions,
         seasons,
+        query : req.query
     });
 };
 

@@ -7,9 +7,19 @@ export async function getTripById(tripId) {
     
 }
 
-export async function getAllTrips() {
+export async function getAllTrips({ filter = {}, page, limit, sort, order}) {
 
-    return await trip.find({}).lean()
+    
+    const skip = (page - 1) * limit;
+    const sortOptions = { [sort] : order}
+
+    const [ trips, totalTrips ] = await Promise.all([
+        trip.find(filter).sort(sortOptions).skip(skip).limit(limit),
+        trip.countDocuments(filter)
+    ])
+
+    return { trips, totalTrips}
+    
 
     
 }
