@@ -21,32 +21,32 @@ const getAllTrips = async (req, res) => {
 
     try {
 
-        const query = {}
-        if (req.query.region) {
-            query.region = req.query.region;
-        }
+        // const query = {}
+        // if (req.query.region) {
+        //     query.region = req.query.region;
+        // }
 
-        if (req.query.season) {
-            query.bestSeason = req.query.season;
-        }
+        // if (req.query.season) {
+        //     query.bestSeason = req.query.season;
+        // }
 
-        if (req.query.q !== undefined) {
-            if (typeof req.query.q !== 'string') {
-                return res.status(400).json({
-                errors: [{ field: 'q', message: 'Search text must be a single string.' }]
-                });
-            }
+        // if (req.query.q !== undefined) {
+        //     if (typeof req.query.q !== 'string') {
+        //         return res.status(400).json({
+        //         errors: [{ field: 'q', message: 'Search text must be a single string.' }]
+        //         });
+        //     }
 
-            const searchText = req.query.q.trim();
+        //     const searchText = req.query.q.trim();
 
-            if (!searchText || searchText.length > 100) {
-                return res.status(400).json({
-                errors: [{ field: 'q', message: 'Search text must be between 1 and 100 characters.' }]
-                });
-            }
+        //     if (!searchText || searchText.length > 100) {
+        //         return res.status(400).json({
+        //         errors: [{ field: 'q', message: 'Search text must be between 1 and 100 characters.' }]
+        //         });
+        //     }
 
-            query.$text = { $search: searchText };
-            }
+        //     query.$text = { $search: searchText };
+        //     }
 
         const page = parsePositiveInteger(req.query.page, 1);
         const requestedLimit = parsePositiveInteger(req.query.limit, 2);
@@ -69,7 +69,7 @@ const getAllTrips = async (req, res) => {
         const order = req.query.order === 'desc' ? -1 : 1;
 
         const { trips , totalTrips } = await findAllTrips({
-            filter: query,
+            filter: {},
             page,
             limit,
             sort,
