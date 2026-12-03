@@ -1,6 +1,19 @@
 <%- include('../partials/header') %>
 <h1><%- title %></h1>
 
+
+<!-- <form id="trip-search-form" class="search-form" role="search">
+    <label for="trip-search" class="sr-only">Search trips by name or description</label>
+    <input
+      type="search"
+      id="trip-search"
+      name="q"
+      placeholder="Search trips by name or description..."
+      value="<%= query?.q || '' %>"
+      autocomplete="off"
+    />
+    <button type="submit" class="btn btn-primary">Search</button>
+</form> -->
 <div id="filters">
     Search by Region:
     <select id="region-filter">
@@ -21,7 +34,9 @@
 
 
 
+
 <div class="routes-grid"></div>
+<div class="pagination" id="pagination"></div>
 
 <template id="trip-card-template">
     <div class="route-card">
