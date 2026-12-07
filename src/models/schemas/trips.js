@@ -93,6 +93,11 @@ const tripSchema = new mongoose.Schema({
 
 }, { timestamps: true });
 
+// tripSchema.index({
+//   name: 'text',
+//   description: 'text',
+// });
+
 const trip = mongoose.model("Trip", tripSchema);
 
 export default trip;

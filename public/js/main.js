@@ -11,6 +11,7 @@ const hookRegionSorter = () => {
                 url.searchParams.delete('region');
             }
             
+            url.searchParams.delete('page');
             window.location.href = url.toString();
         });
     }
@@ -29,6 +30,7 @@ const hookSeasonSorter = () => {
                 url.searchParams.delete('season');
             }
             
+            url.searchParams.delete('page');
             window.location.href = url.toString();
         });
     }
@@ -88,71 +90,143 @@ const hookTrainsCatalog = async () => {
     }
 };
 
+
 const hookTripsCatalog = async () => {
     const listEl = document.querySelector('.routes-grid');
     const templateEl = document.getElementById('trip-card-template');
 
-    if (!listEl || !templateEl) {
-        return;
-    }
+    if (!listEl || !templateEl) return;
 
     try {
-        const response = await fetch('/api/trips');
+        // Get current URL parameters
+        const params = new URLSearchParams(window.location.search);
+
+        // Fetch the API using the current page and filters
+        const response = await fetch(`/api/trips?${params.toString()}`);
+
         if (!response.ok) {
-            throw new Error(`Failed to load trains (${response.status})`);
+            throw new Error(`Failed to load trips (${response.status})`);
         }
 
         const payload = await response.json();
-        let trips = payload.trips || [];
+
+        // Your API returns trips inside data
+        const trips = payload.data || [];
+
         const fragment = document.createDocumentFragment();
-
-        const params = new URLSearchParams(window.location.search);
-        const season = params.get('season');
-        const region = params.get('region');
-
-        if (season && season !== 'all') {
-            trips = trips.filter(trip => trip.bestSeason === season);
-        }
-
-        if (region && region !== 'all') {
-            trips = trips.filter(trip => trip.region === region);
-        }
 
         trips.forEach((trip) => {
             const card = templateEl.content.cloneNode(true);
-            card.querySelector(".route-card").classList.add(trip.region)
-            card.querySelector(".route-name").textContent = trip.name
-            card.querySelector(".route-region").textContent = trip.region
 
-            card.querySelector(".start-station").textContent = trip.startStation
-            card.querySelector(".end-station").textContent = trip.endStation
-            card.querySelector(".trip-duration").textContent = `Duration: ${trip.duration}`
-            card.querySelector(".trip-distance").textContent = `Distance: ${trip.duration}`
-            card.querySelector(".trip-best-season").classList.add(`season-${trip.bestSeason}`)
-            card.querySelector(".trip-best-season").textContent = `Best in ${trip.bestSeason}`
-            card.querySelector(".route-description").textContent = trip.description
+            card.querySelector('.route-card').classList.add(trip.region);
+            card.querySelector('.route-name').textContent = trip.name;
+            card.querySelector('.route-region').textContent = trip.region;
 
-            trip.highlights.forEach( highlight => {
-                const span = document.createElement("span")
-                span.classList.add("highlight-tag")
-                span.textContent = highlight
+            card.querySelector('.start-station').textContent = trip.startStation;
+            card.querySelector('.end-station').textContent = trip.endStation;
 
-                card.querySelector(".highlights-list").appendChild(span)
-            })
+            card.querySelector('.trip-duration').textContent =
+                `Duration: ${trip.duration}`;
 
-            card.querySelector(".trip-link").href = `/trips/${trip.id}`
+            card.querySelector('.trip-distance').textContent =
+                `Distance: ${trip.distance}`;
 
-         
+            card.querySelector('.trip-best-season').classList.add(
+                `season-${trip.bestSeason}`
+            );
 
-         
+            card.querySelector('.trip-best-season').textContent =
+                `Best in ${trip.bestSeason}`;
+
+            card.querySelector('.route-description').textContent =
+                trip.description;
+
+            trip.highlights.forEach((highlight) => {
+                const span = document.createElement('span');
+
+                span.classList.add('highlight-tag');
+                span.textContent = highlight;
+
+                card.querySelector('.highlights-list').appendChild(span);
+            });
+
+            card.querySelector('.trip-link').href = `/trips/${trip.id}`;
+
             fragment.appendChild(card);
         });
 
+        // Replace old cards with new cards
         listEl.replaceChildren(fragment);
-       
+
+        // Update pagination buttons
+        renderPagination(payload.pagination);
+
     } catch (error) {
-        console.log(error)
+        console.error(error);
     }
+};
+
+
+
+const changePage = async (page) => {
+    const params = new URLSearchParams(window.location.search);
+
+    params.set('page', page);
+
+    const newUrl = `${window.location.pathname}?${params.toString()}`;
+
+    // Update browser URL
+    window.history.pushState({}, '', newUrl);
+
+    // Fetch the new page
+    await hookTripsCatalog();
+};
+
+const renderPagination = (pagination) => {
+    const paginationEl = document.getElementById('pagination');
+
+    paginationEl.innerHTML = '';
+
+    const { page, totalPages, hasNextPage, hasPreviousPage } = pagination;
+
+    // Previous button
+    const prevButton = document.createElement('button');
+    prevButton.textContent = 'Previous';
+    prevButton.disabled = !hasPreviousPage;
+
+    prevButton.addEventListener('click', () => {
+        changePage(page - 1);
+    });
+
+    paginationEl.appendChild(prevButton);
+
+    // Numbered buttons
+    for (let i = 1; i <= totalPages; i++) {
+        const button = document.createElement('button');
+
+        button.textContent = i;
+
+        if (i === page) {
+            button.classList.add('active');
+        }
+
+        button.addEventListener('click', () => {
+            changePage(i);
+        });
+
+        paginationEl.appendChild(button);
+    }
+
+    // Next button
+    const nextButton = document.createElement('button');
+    nextButton.textContent = 'Next';
+    nextButton.disabled = !hasNextPage;
+
+    nextButton.addEventListener('click', () => {
+        changePage(page + 1);
+    });
+
+    paginationEl.appendChild(nextButton);
 };
 
 const hookSchedulesCatalog = () => {
