@@ -266,14 +266,66 @@ const getAllUserBookings = async (req, res) => {
     }
 };
 
+const allowedSortFields = ['name', 'email'];
+
+const parsePositiveInteger = (value, defaultValue) => {
+  if (value === undefined) {
+    return defaultValue;
+  }
+
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    return null;
+  }
+
+  return parsed;
+};
+
 const getAllUsersHandler = async (req, res) => {
     try {
-        const users = await getAllUsers();
-        return res.status(200).json({
-            message: "Users retrieved successfully",
-            counts: users.length,
-            data: users
+
+        const page = parsePositiveInteger(req.query.page, 1);
+        const requestedLimit = parsePositiveInteger(req.query.limit, 10);
+
+        if (!page || !requestedLimit || requestedLimit > 50) {
+            return res.status(400).json({
+                errors: [{ field: 'pagination', message: 'page and limit must be valid positive numbers. Maximum limit is 50.' }]
+         });
+        }
+
+        const limit = requestedLimit;
+
+        if (req.query.sort && !allowedSortFields.includes(req.query.sort)) {
+        return res.status(400).json({
+            errors: [{ field: 'sort', message: 'sort is not supported.' }]
         });
+        }
+
+        const sort = req.query.sort || 'name';
+        const order = req.query.order === 'desc' ? -1 : 1;
+
+        const { users , totalUsers } = await getAllUsers({
+                    filter: {},
+                    page,
+                    limit,
+                    sort,
+                    order
+                });
+               
+        
+        
+        return res.status(200).json({
+            data: users,
+            pagination: {
+                page,
+                limit,
+                totalUsers,
+                totalPages: Math.ceil(totalUsers / limit),
+                hasNextPage: page * limit < totalUsers,
+                hasPreviousPage: page > 1 
+            }
+        })
+     
     } catch (error) {
         console.error("Error getting all users", error.message);
         return res.status(500).json({

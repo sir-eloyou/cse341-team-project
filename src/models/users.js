@@ -17,8 +17,18 @@ const createUser = async (name, email, password) => {
   return user._id.toString();
 };
 
-const getAllUsers = async () => {
-  return User.find().select('-passwordHash').populate('role');
+const getAllUsers = async ({ filter = {}, page, limit, sort, order}) => {
+
+  const skip = (page - 1) * limit;
+  const sortOptions = { [sort] : order}
+
+  const [ users, totalUsers ] = await Promise.all([
+          User.find(filter).sort(sortOptions).skip(skip).limit(limit).select('-passwordHash').populate('role'),
+          User.countDocuments(filter)
+      ])
+
+  return { users, totalUsers}
+
 };
 
 const getUserById = async (id) => {
