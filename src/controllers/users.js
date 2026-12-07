@@ -95,8 +95,6 @@ const loginUser = async (req, res) => {
                 role: user.role.name
             };
 
-        
-                
 
             return req.session.save((err) => {
                 if (err) {
@@ -123,6 +121,65 @@ const loginUser = async (req, res) => {
         });
     }
 };
+
+const logInApi = async (req, res) => {
+    try {
+        const { email, password } = req.body;
+        const user = await findUserByEmail(email);
+
+        if (!user) {
+            return res.status(400).json({
+                message: "email is required"
+            });
+        }
+
+        const isMatch = await verifyPassword(password, user.passwordHash);
+
+        if (!isMatch) {
+            return req.status(400).json({message: 'Invalid email or password'});
+        }
+
+
+        return req.session.regenerate((err) => {
+            if (err) {
+                console.error(err);
+                return res.status(500).json({
+                    message: err.message
+                });
+            }
+
+            // Create new authenticated session
+            req.session.user = {
+                id: user._id.toString(),
+                name: user.name,
+                email: user.email,
+                role: user.role.name
+            };
+
+
+            return req.session.save((err) => {
+                if (err) {
+                    console.error(err);
+                    return res.status(500).json({
+                    message: err.message
+                });
+                }
+
+                return res.status(200).json({
+                    message: "Log in successfully"
+                });;
+            });
+        });
+
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            message: error.message
+        });
+    }
+
+
+}
 
 const logoutUser = async (req, res) => {
     req.session.destroy((err) => {
@@ -287,6 +344,8 @@ const updateUserHandler = async (req, res) => {
     }   
 }
 
+
+
 const getUserByIdHandler = async (req, res) => {
     try {
         const userId = req.params.id;
@@ -310,4 +369,4 @@ const getUserByIdHandler = async (req, res) => {
     }
 }
 
-export { registerUserPage, loginUserPage , registerUser, loginUser, adminDashboardPage, logoutUser, userDashboardPage, userAdminPage, getAllUserBookings, getAllUsersHandler, deleteUserHandler, updateUserHandler, getUserByIdHandler };
+export { registerUserPage, loginUserPage , registerUser, loginUser, logInApi, adminDashboardPage, logoutUser, userDashboardPage, userAdminPage, getAllUserBookings, getAllUsersHandler, deleteUserHandler, updateUserHandler, getUserByIdHandler };

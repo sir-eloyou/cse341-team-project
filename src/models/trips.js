@@ -23,3 +23,24 @@ export async function getAllTrips({ filter = {}, page, limit, sort, order}) {
 
     
 }
+
+export async function createTrip(tripData) {
+
+    return await trip.create(tripData)
+    
+}
+
+export async function updateTrip(tripId, tripData) {
+    return await trip.findOneAndUpdate(
+        { id: tripId },
+        { $set: tripData },
+        {
+            new: true,
+            runValidators: true
+        }
+    );
+}
+
+export async function deleteTrip(tripId) {
+    return trip.findOneAndDelete({id : tripId})
+}
