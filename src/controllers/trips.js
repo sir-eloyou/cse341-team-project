@@ -1,5 +1,6 @@
-import { getAllTrips as findAllTrips, getTripById as findTripById} from "../models/trips.js";
+import { getAllTrips as findAllTrips, getTripById as findTripById, createTrip, updateTrip, deleteTrip} from "../models/trips.js";
 import { getDb } from '../db/connect.js';
+import { request } from "express";
 
 
 const allowedSortFields = ['name', 'region', 'duration', 'distance', 'bestSeason', 'createdAt'];
@@ -49,7 +50,7 @@ const getAllTrips = async (req, res) => {
             }
 
         const page = parsePositiveInteger(req.query.page, 1);
-        const requestedLimit = parsePositiveInteger(req.query.limit, 2);
+        const requestedLimit = parsePositiveInteger(req.query.limit, 10);
 
         if (!page || !requestedLimit || requestedLimit > 50) {
             return res.status(400).json({
@@ -148,4 +149,73 @@ const listPageHandler = async (req, res) => {
     });
 };
 
-export { getAllTrips, getTripById , detailsPageHandler, listPageHandler} ;
+const createTripHandler = async (req, res) => {
+    try {
+
+        const tripData = req.body
+
+        
+        
+        const createdTrip = await createTrip(tripData)
+
+        return res.status(201).json({
+            message: "Trip has been added",
+            data: createdTrip
+        })
+    } catch(error) {
+        console.error( "Error creating a trip: ", error.message)
+        return res.status(500).json({
+            message: "Server error"
+        })
+    }
+
+}
+
+const updateTripHandler = async (req, res) => {
+    try {
+        const id = req.params.id
+        const tripData = req.body
+        
+        
+        const updatedTrip = await updateTrip(id, tripData)
+
+        if (!updatedTrip) {
+            return res.status(404).json({
+                message: "Trip not found"
+            });
+        }
+
+        return res.status(200).json({
+            message: "Trip has been updated",
+            data: updatedTrip
+        })
+    } catch(error) {
+        console.error( "Error updating a trip: ", error.message)
+        return res.status(500).json({
+            message: "Server error"
+        })
+    }
+
+}
+
+
+const deleteTripHandler = async (req, res) => {
+    try {
+        const id = req.params.id
+        
+        
+        const deletedTrip = await deleteTrip(id)
+
+        return res.status(200).json({
+            message: "Trip has been deleted",
+            data: deletedTrip
+        })
+    } catch(error) {
+        console.error( "Error deleting a trip: ", error.message)
+        return res.status(500).json({
+            message: "Server error"
+        })
+    }
+
+}
+export { getAllTrips, getTripById , detailsPageHandler, listPageHandler, createTripHandler, updateTripHandler, deleteTripHandler} ;

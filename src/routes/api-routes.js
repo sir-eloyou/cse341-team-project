@@ -1,9 +1,9 @@
 import express from "express"
-import { getAllTrips, getTripById } from "../controllers/trips.js"
+import { createTripHandler, deleteTripHandler, getAllTrips, getTripById, updateTripHandler } from "../controllers/trips.js"
 import { getSchedulesForTrip } from "../controllers/schedules.js";
 import { getAllBookings } from "../controllers/bookings.js";
-import { getAllUserBookings , getAllUsersHandler, getUserByIdHandler, deleteUserHandler, updateUserHandler} from "../controllers/users.js";
-import {requireApiLogin} from '../middleware/auth.js';
+import { getAllUserBookings , getAllUsersHandler, getUserByIdHandler, deleteUserHandler, updateUserHandler, logInApi} from "../controllers/users.js";
+import {requireApiLogin, requireApiRole} from '../middleware/auth.js';
 
 
 
@@ -483,4 +483,9 @@ router.get("/users", getAllUsersHandler)
 router.get("/users/:id", getUserByIdHandler)
 router.put("/users/:id", updateUserHandler)
 router.delete("/users/:id" , requireApiLogin, deleteUserHandler)
+router.post("/auth/users", logInApi)
+
+router.post("/trips", requireApiRole('admin'), createTripHandler)
+router.put("/trips/:id", requireApiRole('admin'), updateTripHandler)
+router.delete("/trips/:id", requireApiRole('admin'), deleteTripHandler)
 export default router

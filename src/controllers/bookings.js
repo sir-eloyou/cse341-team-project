@@ -6,42 +6,6 @@ import scheduleSchema from "../models/schemas/schedules.js";
 import schedule from "../models/schemas/schedules.js";
 
 
-// const getAllBookings = async (req, res) => {
-
-//     try {
-
-//         const bookings = await findAllBookings();
-
-        
-
-//         if (bookings.length === 0) {
-//             return res.status(200).json({
-//                 message: "Theres no bookings",
-//                 counts: 0,
-//                 data: []
-//             })
-//         }
-
-//         bookings.schedule = await schedule.findOne({ id : Number(bookings.scheduleId)})
-
-       
-
-//         return res.status(200).json({
-//             message: "Bookings retrieved successfully",
-//             counts: bookings.length,
-//             data: bookings
-            
-//         })
-
-//     } catch(error) {
-//         console.error("Error getting all bookings", error.message)
-//         return res.status(500).json({
-//             message: "Internal server error"
-//         })
-
-//     }
-// }
-
 const getAllBookings = async (req, res) => {
     try {
         const bookings = await findAllBookings();
